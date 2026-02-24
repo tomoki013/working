@@ -1,65 +1,138 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import { AppFooter } from "../../features/pomodoro/components/AppFooter";
+import { BackgroundDecorations } from "../../features/pomodoro/components/BackgroundDecorations";
+import { ClockPanel } from "../../features/pomodoro/components/ClockPanel";
+import { FocusCard } from "../../features/pomodoro/components/FocusCard";
+import { MemoPanel } from "../../features/pomodoro/components/MemoPanel";
+import { ModeTabs } from "../../features/pomodoro/components/ModeTabs";
+import { SettingsModal } from "../../features/pomodoro/components/SettingsModal";
+import { TaskPanel } from "../../features/pomodoro/components/TaskPanel";
+import { ThemeToggleButton } from "../../features/pomodoro/components/ThemeToggleButton";
+import { TimerCircle } from "../../features/pomodoro/components/TimerCircle";
+import { TimerControls } from "../../features/pomodoro/components/TimerControls";
+import { STORAGE_KEYS } from "../../features/pomodoro/constants";
+import { useClock } from "../../features/pomodoro/hooks/useClock";
+import { useLocalStorageState } from "../../features/pomodoro/hooks/useLocalStorageState";
+import { useMemoNote } from "../../features/pomodoro/hooks/useMemoNote";
+import { usePomodoro } from "../../features/pomodoro/hooks/usePomodoro";
+import { useSettingsModalLock } from "../../features/pomodoro/hooks/useSettingsModalLock";
+import { useTasks } from "../../features/pomodoro/hooks/useTasks";
+import { useTheme } from "../../features/pomodoro/hooks/useTheme";
+import { isTimerPosition } from "../../features/pomodoro/lib/guards";
+import { getBgGradient, getUiTone } from "../../features/pomodoro/lib/theme";
+import type { TimerPosition } from "../../features/pomodoro/types";
 
 export default function Home() {
+  const [showSettings, setShowSettings] = useState(false);
+  const [timerPosition, setTimerPosition] = useLocalStorageState<TimerPosition>(
+    STORAGE_KEYS.timerPosition,
+    "left",
+    isTimerPosition,
+  );
+
+  const tone = getUiTone();
+  const { isDarkMode, toggleTheme } = useTheme();
+  const { currentTime } = useClock();
+  const { memo, setMemo } = useMemoNote();
+  const {
+    mode,
+    setMode,
+    durations,
+    setDuration,
+    timeLeft,
+    isActive,
+    toggleTimer,
+    resetTimer,
+    progress,
+  } = usePomodoro();
+  const {
+    tasks,
+    newTaskText,
+    setNewTaskText,
+    newTaskPriority,
+    setNewTaskPriority,
+    activeTaskId,
+    activeTask,
+    addTask,
+    toggleTaskCompletion,
+    deleteTask,
+    selectActiveTask,
+  } = useTasks();
+
+  useSettingsModalLock(showSettings);
+
+  const timerPaneOrder = timerPosition === "left" ? "md:order-1" : "md:order-2";
+  const sidePaneOrder = timerPosition === "left" ? "md:order-2" : "md:order-1";
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className={`${isDarkMode ? "dark" : ""} w-full`}>
+      <div
+        className={`min-h-screen w-full bg-gradient-to-br ${getBgGradient(
+          mode,
+          isDarkMode,
+        )} text-slate-800 dark:text-slate-100 flex flex-col items-center justify-center p-4 transition-all duration-1000 ease-in-out font-sans overflow-y-auto relative`}
+      >
+        <BackgroundDecorations mode={mode} isDarkMode={isDarkMode} />
+        <ClockPanel currentTime={currentTime} />
+        <ThemeToggleButton isDarkMode={isDarkMode} onToggle={toggleTheme} />
+
+        <div className="w-full max-w-6xl z-10 py-4 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+          <div className={`${timerPaneOrder} md:sticky md:top-6 self-start`}>
+            <div
+              className={`w-full ${tone.card} backdrop-blur-3xl border ${tone.border} rounded-3xl shadow-2xl overflow-hidden p-8 flex flex-col items-center transition-colors duration-500 relative`}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+              <ModeTabs mode={mode} onChangeMode={setMode} />
+              <FocusCard activeTask={activeTask} />
+              <TimerCircle
+                mode={mode}
+                timeLeft={timeLeft}
+                progress={progress}
+                isActive={isActive}
+                isDarkMode={isDarkMode}
+              />
+              <TimerControls
+                mode={mode}
+                isActive={isActive}
+                isDarkMode={isDarkMode}
+                onReset={resetTimer}
+                onToggle={toggleTimer}
+                onOpenSettings={() => setShowSettings(true)}
+              />
+            </div>
+          </div>
+
+          <div className={`${sidePaneOrder} flex flex-col gap-6`}>
+            <TaskPanel
+              tasks={tasks}
+              activeTaskId={activeTaskId}
+              newTaskText={newTaskText}
+              newTaskPriority={newTaskPriority}
+              onNewTaskTextChange={setNewTaskText}
+              onNewTaskPriorityChange={setNewTaskPriority}
+              onAddTask={addTask}
+              onToggleTaskCompletion={toggleTaskCompletion}
+              onDeleteTask={deleteTask}
+              onSelectActiveTask={selectActiveTask}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+            <MemoPanel memo={memo} onMemoChange={setMemo} />
+          </div>
         </div>
-      </main>
+
+        <SettingsModal
+          show={showSettings}
+          mode={mode}
+          durations={durations}
+          timerPosition={timerPosition}
+          onTimerPositionChange={setTimerPosition}
+          onDurationChange={setDuration}
+          onClose={() => setShowSettings(false)}
+        />
+
+        <AppFooter />
+      </div>
     </div>
   );
 }
